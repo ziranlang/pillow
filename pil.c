@@ -1,6 +1,6 @@
 /* In-memory Pillow images. Keep the backing store in a ZX byte array so the
    image survives its constructor and is shared by all bound pixel methods. */
-#include "py_common.h"
+#include "../python/py_common.h"
 #include <zx.h>
 
 static int integer(Value v) {
