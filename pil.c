@@ -120,7 +120,5 @@ static Value new_image(Value context, Value args) {
 
 static void zx_module_init(void) {
   Value create = zxv_bind(new_image, zx_undefined());
-  zxv_export("Image", zx_props("new", create),
-             "{ 'new': (mode: string, size: [number, number], color?: number | "
-             "number[]) => any }");
+  zxv_export("Image", zx_props("new", create));
 }
