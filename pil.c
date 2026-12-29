@@ -36,9 +36,10 @@ static int pixel_offset(Value image, Value xy) {
 
 static Value channels(Value color, int count) {
   Value result = zx_array();
-  if (zxv_is_array(color)) {
+  int singleton = zxv_is_array(color) && zx_length(color) == 1;
+  if (zxv_is_array(color) && !singleton) {
     int size = (int)zx_length(color);
-    if (size != count && !(size >= 3 && count >= 3)) {
+    if (size != count && !(size >= 3 && size <= 4 && count >= 3)) {
       py_throw("TypeError", "color has the wrong number of channels");
     }
     for (int i = 0; i < count; i++) {
@@ -46,10 +47,18 @@ static Value channels(Value color, int count) {
       zx_set(result, i, c < 0 ? 0 : c > 255 ? 255 : c);
     }
   } else {
-    unsigned int packed = py_absent(color) ? 0 : (unsigned int)integer(color);
-    for (int i = 0; i < count; i++) {
-      zx_set(result, i, packed & 255);
-      packed >>= 8;
+    int value = singleton          ? integer(zx_get(color, 0))
+                : py_absent(color) ? 0
+                                   : integer(color);
+    if (count == 1) {
+      zx_set(result, 0, value < 0 ? 0 : value > 255 ? 255 : value);
+    } else {
+      // Packed LA uses the luminance and alpha bytes of a four-byte pixel.
+      unsigned int packed = (unsigned int)value;
+      for (int i = 0; i < count; i++) {
+        int shift = count == 2 && i == 1 ? 24 : i * 8;
+        zx_set(result, i, (packed >> shift) & 255);
+      }
     }
   }
   return result;
